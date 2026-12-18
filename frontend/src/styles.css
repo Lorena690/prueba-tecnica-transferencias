@@ -1,0 +1,31 @@
+:root {
+  --texto: #1b1b1f;
+  --suave: #4a4a55;        /* 8.6:1 sobre blanco */
+  --primario: #0b3d91;     /* 9.9:1 sobre blanco */
+  --error: #a30000;        /* 8.2:1 sobre blanco */
+  --error-fondo: #fdecec;
+  --ok: #0a5c2e;
+  --ok-fondo: #e8f5ec;
+  --aviso: #5c4300;
+  --aviso-fondo: #fff4d6;
+  --borde: #6b6b78;        /* 5:1: borde de controles (WCAG 1.4.11 pide 3:1) */
+  --foco: #1b1b1f;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* sin fuentes externas: la CSP no las bloquea */
+  color: var(--texto);
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.cabecera { background: var(--primario); padding: 0.75rem 1rem; }
+.marca { margin: 0 auto; max-width: 40rem; color: #fff; font-weight: 700; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+main:focus { outline: none; }
+.saltar { position: absolute; left: -999px; top: 0; background: #fff; color: var(--texto); padding: 0.75rem; z-index: 10; }
+.saltar:focus { left: 0; }
+
+/* Foco siempre visible y con doble anillo (se ve sobre claro y oscuro) – WCAG 2.4.7 / 2.4.11 */
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
