@@ -8,3 +8,5 @@ dist/
 HELP.md
 test-results/
 playwright-report/
+perf/backend.log
+perf/ultimo-resultado.txt
