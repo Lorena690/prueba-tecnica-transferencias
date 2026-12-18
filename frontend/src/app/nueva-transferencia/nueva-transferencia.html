@@ -110,6 +110,7 @@
               <li [class.bloqueada]="c.estado !== 'ACTIVA'">
                 <input
                   type="radio"
+                  name="destino"
                   formControlName="destino"
                   [value]="c.id"
                   [id]="'cuenta-' + c.id"

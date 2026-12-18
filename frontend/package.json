@@ -6,7 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:unit": "ng test --watch=false",
+    "test:a11y": "playwright test",
+    "test:ci": "npm run test:unit && npm run test:a11y"
   },
   "private": true,
   "packageManager": "npm@10.9.8",
