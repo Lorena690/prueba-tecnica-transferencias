@@ -1,0 +1,192 @@
+<h1>Nueva transferencia</h1>
+<p class="intro">Envía dinero a una cuenta que ya inscribiste. Los montos están en pesos colombianos (COP).</p>
+
+@switch (carga()) {
+  @case ('cargando') {
+    <p #avisoCarga role="status" class="estado">Cargando tus cuentas inscritas…</p>
+  }
+
+  @case ('error') {
+    <section #avisoCarga class="aviso aviso-error" tabindex="-1" aria-labelledby="h-error-carga">
+      <h2 id="h-error-carga">No pudimos cargar tus cuentas</h2>
+      <p>Parece que hay un problema con la conexión. No se ha enviado ninguna transferencia.</p>
+      <button type="button" class="boton" (click)="cargarCuentas()">Reintentar</button>
+    </section>
+  }
+
+  @case ('listo') {
+    <section class="tope" aria-labelledby="h-tope">
+      <h2 id="h-tope">Tope diario disponible</h2>
+      <p class="tope-valor">$ {{ topeTexto() }}</p>
+    </section>
+
+    @if (cuentas().length === 0) {
+      <section class="aviso aviso-info" aria-labelledby="h-vacia">
+        <h2 id="h-vacia">Aún no tienes cuentas inscritas</h2>
+        <p>Para transferir, primero inscribe la cuenta de destino. Después podrás enviarle dinero desde aquí.</p>
+      </section>
+    } @else if (envio() === 'exito' && resultado(); as r) {
+      <section #avisoExito class="aviso aviso-ok" tabindex="-1" aria-labelledby="h-exito">
+        <h2 id="h-exito">Transferencia en proceso</h2>
+        <p>
+          Recibimos tu transferencia de <strong>$ {{ montoEnviadoTexto() }}</strong>. Quedará aplicada cuando termine
+          la compensación; no necesitas volver a enviarla.
+        </p>
+        <dl class="datos">
+          <dt>Número de transferencia</dt>
+          <dd>{{ r.id }}</dd>
+          <dt>Estado</dt>
+          <dd>En proceso</dd>
+          <dt>Tope diario disponible</dt>
+          <dd>$ {{ topeTexto() }}</dd>
+        </dl>
+        <button type="button" class="boton" (click)="nuevaTransferencia()">Hacer otra transferencia</button>
+      </section>
+    } @else {
+      @if (rechazo(); as rz) {
+        <section #avisoRechazo class="aviso aviso-error" tabindex="-1" aria-labelledby="h-rechazo">
+          <h2 id="h-rechazo">{{ rz.titulo }}</h2>
+          <p>{{ rz.detalle }} No se realizó ningún cargo.</p>
+        </section>
+      }
+
+      @if (envio() === 'incierto') {
+        <section #avisoIncierto class="aviso aviso-aviso" tabindex="-1" aria-labelledby="h-incierto">
+          <h2 id="h-incierto">No pudimos confirmar tu transferencia</h2>
+          <p>
+            La conexión se interrumpió y no sabemos si tu transferencia se registró. Puedes reintentar con seguridad:
+            es la misma solicitud y <strong>no se cobrará dos veces</strong>.
+          </p>
+          <div class="acciones">
+            <button type="button" class="boton" (click)="reintentar()">Reintentar</button>
+            <button type="button" class="boton boton-secundario" (click)="cambiarDatos()">Cambiar los datos</button>
+          </div>
+          <p class="nota">Si cambias los datos, revisa antes tus movimientos para no repetir una transferencia que sí se haya registrado.</p>
+        </section>
+      }
+
+      @if (errores().length > 0) {
+        <section #resumen class="aviso aviso-error" tabindex="-1" aria-labelledby="h-resumen">
+          <h2 id="h-resumen">Revisa estos datos ({{ errores().length }})</h2>
+          <ul>
+            @for (e of errores(); track e.campo) {
+              <li><a [href]="'#' + ids[e.campo]" (click)="irACampo(e.campo, $event)">{{ e.mensaje }}</a></li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (cuentasActivas().length === 0) {
+        <p class="aviso aviso-aviso">Tus cuentas inscritas están bloqueadas, así que por ahora no puedes transferir.</p>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="enviar()" novalidate [attr.aria-busy]="envio() === 'enviando'">
+        <div class="campo">
+          <label [for]="ids.origen">Cuenta de origen</label>
+          <select
+            [id]="ids.origen"
+            formControlName="origen"
+            [attr.aria-invalid]="errorVisible('origen') ? 'true' : null"
+            [attr.aria-describedby]="errorVisible('origen') ? 'err-origen' : null"
+          >
+            @for (o of cuentasOrigen; track o.clave) {
+              <option [value]="o.clave">{{ o.etiqueta }}</option>
+            }
+          </select>
+          @if (errorVisible('origen'); as m) {
+            <p class="error" id="err-origen"><span class="sr-only">Error: </span>{{ m }}</p>
+          }
+        </div>
+
+        <fieldset
+          class="campo"
+          [id]="ids.destino"
+          tabindex="-1"
+          [attr.aria-describedby]="errorVisible('destino') ? 'err-destino' : null"
+        >
+          <legend>Cuenta destino</legend>
+          <ul class="cuentas">
+            @for (c of cuentas(); track c.id) {
+              <li [class.bloqueada]="c.estado !== 'ACTIVA'">
+                <input
+                  type="radio"
+                  formControlName="destino"
+                  [value]="c.id"
+                  [id]="'cuenta-' + c.id"
+                  [attr.disabled]="c.estado === 'ACTIVA' ? null : ''"
+                  [attr.aria-describedby]="'desc-' + c.id"
+                />
+                <label [for]="'cuenta-' + c.id">
+                  <span class="alias">{{ c.alias }}</span>
+                  <span class="detalle" [id]="'desc-' + c.id">
+                    {{ c.banco }} · {{ tipoTexto(c) }} · terminada en {{ ultimos4(c) }}
+                    @if (c.estado !== 'ACTIVA') {
+                      <strong class="etiqueta-bloqueada"> · Bloqueada, no disponible</strong>
+                    }
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+          @if (errorVisible('destino'); as m) {
+            <p class="error" id="err-destino"><span class="sr-only">Error: </span>{{ m }}</p>
+          }
+        </fieldset>
+
+        <div class="campo">
+          <label [for]="ids.monto">Monto (COP)</label>
+          <p class="ayuda" id="ayuda-monto">
+            Puedes escribirlo o pegarlo como aparece en tu factura, por ejemplo 1.250.000,50. Mínimo $ 1.000,00.
+          </p>
+          <input
+            [id]="ids.monto"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            formControlName="monto"
+            [attr.aria-invalid]="errorVisible('monto') ? 'true' : null"
+            [attr.aria-describedby]="'ayuda-monto vista-monto' + (errorVisible('monto') ? ' err-monto' : '')"
+          />
+          <p class="vista-previa" id="vista-monto">
+            @if (vistaPrevia(); as v) {
+              Se enviarán <strong>$ {{ v }}</strong>
+              @if (montoSuperaTope()) {
+                <span class="aviso-inline"> — supera tu tope disponible de $ {{ topeTexto() }}</span>
+              }
+            }
+          </p>
+          @if (errorVisible('monto'); as m) {
+            <p class="error" id="err-monto"><span class="sr-only">Error: </span>{{ m }}</p>
+          }
+        </div>
+
+        <div class="campo">
+          <label [for]="ids.descripcion">Descripción (opcional)</label>
+          <p class="ayuda" id="ayuda-descripcion">
+            Máximo {{ descripcionMax }} caracteres. Solo letras, números y espacios.
+          </p>
+          <input
+            [id]="ids.descripcion"
+            type="text"
+            autocomplete="off"
+            formControlName="descripcion"
+            [attr.aria-invalid]="errorVisible('descripcion') ? 'true' : null"
+            [attr.aria-describedby]="'ayuda-descripcion' + (errorVisible('descripcion') ? ' err-descripcion' : '')"
+          />
+          @if (errorVisible('descripcion'); as m) {
+            <p class="error" id="err-descripcion"><span class="sr-only">Error: </span>{{ m }}</p>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="boton boton-grande"
+          [attr.aria-disabled]="envio() === 'enviando' || envio() === 'incierto' || cuentasActivas().length === 0"
+        >
+          {{ envio() === 'enviando' ? 'Enviando…' : 'Transferir' }}
+        </button>
+        <p class="sr-only" role="status">{{ envio() === 'enviando' ? 'Enviando la transferencia' : '' }}</p>
+      </form>
+    }
+  }
+}
