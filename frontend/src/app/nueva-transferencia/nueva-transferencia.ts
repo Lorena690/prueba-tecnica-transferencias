@@ -255,8 +255,9 @@ export class NuevaTransferencia {
             `Hoy puedes transferir hasta $ ${formatearCOP(cuerpo.topeDisponible)}. Reduce el monto o inténtalo mañana.`,
           );
         } else {
+          // Cualquier otra regla de negocio nueva (422): se muestra el mensaje del servidor, sin cambiar el front.
           this.intencion = null;
-          this.rechazar('No pudimos procesar la solicitud', 'Revisa los datos e inténtalo de nuevo.');
+          this.rechazar('No pudimos procesar la solicitud', cuerpo.mensaje ?? 'Revisa los datos e inténtalo de nuevo.');
         }
         return;
       case 401:

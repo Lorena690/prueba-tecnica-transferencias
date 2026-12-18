@@ -307,6 +307,17 @@ describe('NuevaTransferencia', () => {
       expect(q('form')).not.toBeNull();
     });
 
+    it('422 de una regla nueva: muestra el mensaje que envía el servidor', async () => {
+      await llenarFormularioValido('600.000');
+      await enviar();
+      pedirPost().flush(
+        { codigo: 'CUENTA_NUEVA_LIMITE', mensaje: 'Una cuenta inscrita hace menos de 24 horas admite hasta $ 500.000,00 por transferencia.' },
+        { status: 422, statusText: 'Unprocessable' },
+      );
+      await estable();
+      expect(q('#h-rechazo')!.parentElement!.textContent).toContain('menos de 24 horas');
+    });
+
     it('400 del servidor: muestra el motivo en el campo correspondiente', async () => {
       await llenarFormularioValido();
       await enviar();
